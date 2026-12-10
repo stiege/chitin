@@ -1,0 +1,19 @@
+# Caldera agent defaults for Chitin training episodes (mounted over
+# conf/agents.yml).
+#
+# bootstrap_abilities is empty on purpose: upstream runs "Avoid logs"
+# (T1070.003) on every new agent, which would put an attack action into
+# every benign episode and corrupt the labels.
+#
+# Short beacons (3-6 s) so each ability runs within seconds of the last,
+# instead of waiting 30-60 s per link.
+bootstrap_abilities: []
+implant_name: splunkd
+sleep_max: 6
+sleep_min: 3
+untrusted_timer: 90
+watchdog: 0
+deployments:
+  - 2f34977d-9558-4c12-abad-349716777c6b #54ndc47
+  - 356d1722-7784-40c4-822b-0cf864b0b36d #Manx
+  - 0ab383be-b819-41bf-91b9-1bd4404d83bf #Ragdoll

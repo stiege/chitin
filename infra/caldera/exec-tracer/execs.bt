@@ -1,0 +1,19 @@
+// Exec tracer for Chitin (bpftrace). Feeds the `execs` section of
+// SystemState via the file Chitin reads at $CHITIN_EXEC_LOG.
+//
+// One line per execve attempt, tab-separated:
+//   <UTC time>  <pid namespace inum>  <uid>  <argv joined by spaces>
+//
+// Only processes inside containers (pid namespace level > 0), so nothing
+// from the host desktop session is logged. Chitin's own monitor commands
+// (parent "chitin": ps, ss, date, last) are skipped to keep volume down.
+// Chitin keeps the lines from its own pid namespace; in the lab sidecar that
+// is the target container's.
+
+tracepoint:syscalls:sys_enter_execve
+/curtask->thread_pid->level > 0 && curtask->real_parent->comm != "chitin"/
+{
+  time("%Y-%m-%dT%H:%M:%S");
+  printf("\t%u\t%d\t", curtask->nsproxy->pid_ns_for_children->ns.inum, uid);
+  join(args->argv);
+}

@@ -1,0 +1,55 @@
+[general]
+# How often to gather system state and run inference (seconds).
+poll_interval_secs = 10
+# hostname = "override-hostname"
+
+[models]
+# Directory containing .gguf model files.
+model_dir = "./models"
+# Orchestrator model filename.
+orchestrator = "orchestrator.gguf"
+# Context window size (tokens).
+context_size = 4096
+# CPU threads for inference.
+threads = 4
+
+[policy]
+# Actions the agent is allowed to execute. Others are logged but blocked.
+# Start conservative — only alerts and escalations. Add "kill", "firewall_block",
+# "isolate" as confidence in the models grows.
+allowed_actions = ["alert", "escalate"]
+# Maximum output entropy (nats) to trust an action (lower = stricter).
+# High-entropy outputs indicate model uncertainty — actions are logged but not executed.
+#
+# This value is specialist-dependent and should be measured. The default 0.55
+# is calibrated from the network specialist's OOD calibration run (in-dist
+# entropy range [0.099, 0.547], novel-attack OOD range [0.551, 0.636]).
+# See training/badskill/plot_ood.py and training/badskill/make_ood_cases.py
+# for the methodology. Other specialists (forensic, persistence, etc.) will
+# need their own calibration runs and probably their own thresholds.
+max_action_entropy = 0.55
+# Maximum actions per poll cycle (safety cap).
+max_actions_per_cycle = 3
+
+[telemetry]
+# Enable full context logging for training data generation.
+# Set true when running Caldera scenarios or debugging.
+debug_mode = false
+# Path to write JSON Lines telemetry log.
+log_path = "./chitin-telemetry.jsonl"
+
+# Register specialist models below.
+# The orchestrator is trained to know these names and descriptions.
+# Adding/removing a specialist requires retraining the orchestrator.
+
+[specialists.network]
+model = "network.gguf"
+description = "Network analysis: connections, DNS, lateral movement, protocol anomalies"
+
+[specialists.persistence]
+model = "persistence.gguf"
+description = "Persistence mechanisms: cron jobs, systemd units, config drift, LOLBins, user accounts"
+
+[specialists.forensic]
+model = "forensic.gguf"
+description = "Forensic analysis: timeline reconstruction, log correlation, multi-stage attack chains"

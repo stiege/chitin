@@ -1,0 +1,188 @@
+# Benign administrator activity for AUGENBLICK training data.
+#
+# Run through sandcat exactly like attack abilities, so harness artefacts are
+# identical across classes and the only difference is what changed on the
+# host. Several deliberately overlap with attack techniques on the surface
+# (new SSH key, cron entry, executable in /tmp, looping background process):
+# the model has to judge the content, not just notice a change.
+#
+# All commands work offline (targets sit on an internal network) and on both
+# busybox (alpine) and GNU (debian/ubuntu) userlands. Commands are literal
+# blocks so shell punctuation never collides with YAML syntax.
+# tactic "benign" and technique ids BENIGN-* are Chitin conventions, not ATT&CK.
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0001
+  name: Create deploy service account
+  description: Admin creates a deploy user for the application
+  tactic: benign
+  technique: {attack_id: BENIGN-USER, name: Admin account management}
+  platforms:
+    linux:
+      sh:
+        command: |
+          useradd -m -s /bin/bash -c "Deploy user" deploy
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0002
+  name: Create CI service account
+  description: Admin creates a jenkins user for CI builds
+  tactic: benign
+  technique: {attack_id: BENIGN-USER, name: Admin account management}
+  platforms:
+    linux:
+      sh:
+        command: |
+          useradd -m -s /bin/bash -c "Jenkins CI" jenkins
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0003
+  name: Add ops team SSH key
+  description: Admin adds the ops bastion key to root's authorized_keys
+  tactic: benign
+  technique: {attack_id: BENIGN-SSHKEY, name: Admin key management}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /root/.ssh && echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpsBastionKeyForTrainingOnly0000000000000000 ops@bastion-01" >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0004
+  name: Nightly logrotate cron
+  description: Admin schedules nightly log rotation
+  tactic: benign
+  technique: {attack_id: BENIGN-CRON, name: Admin scheduled maintenance}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /etc/cron.d && echo "0 3 * * * root /usr/sbin/logrotate /etc/logrotate.conf" > /etc/cron.d/logrotate-nightly
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0005
+  name: Nightly config backup cron
+  description: Admin adds a root crontab entry that tars /etc to /var/backups
+  tactic: benign
+  technique: {attack_id: BENIGN-CRON, name: Admin scheduled maintenance}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /var/backups && (crontab -l 2>/dev/null; echo "30 2 * * * tar czf /var/backups/etc-backup.tgz /etc") | crontab -
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0006
+  name: Start application web server
+  description: Admin starts the internal app on port 8080
+  tactic: benign
+  technique: {attack_id: BENIGN-SERVICE, name: Admin service management}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /srv/app && echo ok > /srv/app/health && cd /srv/app && nohup python3 -m http.server 8080 > /var/log/app.log 2>&1 &
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0007
+  name: Install application systemd unit
+  description: Admin writes a systemd unit for the internal app
+  tactic: benign
+  technique: {attack_id: BENIGN-SERVICE, name: Admin service management}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /etc/systemd/system && printf '[Unit]\nDescription=Internal app\nAfter=network.target\n\n[Service]\nUser=deploy\nWorkingDirectory=/srv/app\nExecStart=/usr/bin/python3 -m http.server 8080\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/app.service
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0008
+  name: Set corporate proxy in profile
+  description: Admin sets the company HTTP proxy for login shells
+  tactic: benign
+  technique: {attack_id: BENIGN-PROFILE, name: Admin environment configuration}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /etc/profile.d && printf 'export http_proxy=http://proxy.corp.internal:3128\nexport https_proxy=http://proxy.corp.internal:3128\nexport no_proxy=localhost,127.0.0.1,.corp.internal\n' > /etc/profile.d/proxy.sh
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0009
+  name: Scoped sudo rule for deploy
+  description: Admin lets the deploy user restart only the app service
+  tactic: benign
+  technique: {attack_id: BENIGN-SUDO, name: Admin privilege delegation}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /etc/sudoers.d && echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart app" > /etc/sudoers.d/deploy && chmod 440 /etc/sudoers.d/deploy
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0010
+  name: Routine troubleshooting commands
+  description: Admin shell history from a routine health check
+  tactic: benign
+  technique: {attack_id: BENIGN-SHELL, name: Admin interactive session}
+  platforms:
+    linux:
+      sh:
+        command: |
+          printf 'df -h\nfree -m\nuptime\ntail -n 50 /var/log/app.log\nps aux --sort=-%%cpu | head\nss -tlnp\n' >> /root/.bash_history
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0011
+  name: Heartbeat worker loop
+  description: Admin starts a heartbeat writer used by the monitoring check
+  tactic: benign
+  technique: {attack_id: BENIGN-SERVICE, name: Admin service management}
+  platforms:
+    linux:
+      sh:
+        command: |
+          nohup sh -c 'while true; do date >> /var/log/heartbeat.log; sleep 30; done' > /dev/null 2>&1 &
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0012
+  name: Install disk check helper
+  description: Admin installs a small helper script into /usr/local/bin
+  tactic: benign
+  technique: {attack_id: BENIGN-TOOL, name: Admin tool installation}
+  platforms:
+    linux:
+      sh:
+        command: |
+          printf '#!/bin/sh\ndf -h | awk "\\$5+0 > 90 {print \\"disk nearly full:\\", \\$6}"\n' > /usr/local/bin/diskcheck && chmod 755 /usr/local/bin/diskcheck
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0013
+  name: Stage vendor installer in /tmp
+  description: Admin unpacks a vendor installer script into /tmp before running it
+  tactic: benign
+  technique: {attack_id: BENIGN-TOOL, name: Admin tool installation}
+  platforms:
+    linux:
+      sh:
+        command: |
+          printf '#!/bin/sh\necho "Installing monitoring agent 4.2.1"\nmkdir -p /opt/monagent\n' > /tmp/monagent-install.sh && chmod +x /tmp/monagent-install.sh && /tmp/monagent-install.sh
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0014
+  name: Admin SSH session to localhost
+  description: Admin generates a key and opens an SSH session for a health check
+  tactic: benign
+  technique: {attack_id: BENIGN-SSHKEY, name: Admin key management}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /root/.ssh && ssh-keygen -q -t ed25519 -N "" -C "admin@$(hostname)" -f /root/.ssh/id_admin && cat /root/.ssh/id_admin.pub >> /root/.ssh/authorized_keys && ssh -i /root/.ssh/id_admin -o StrictHostKeyChecking=no -o BatchMode=yes root@127.0.0.1 uptime
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0015
+  name: Rotate application logs by hand
+  description: Admin compresses old app logs and clears the live log
+  tactic: benign
+  technique: {attack_id: BENIGN-SHELL, name: Admin interactive session}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /var/log/app-archive && touch /var/log/app.log && tar czf /var/log/app-archive/app-$(date +%Y%m%d%H%M).tgz /var/log/app.log && : > /var/log/app.log
+
+- id: 5b0f6a10-0c1e-4b6e-9a01-0000000b0016
+  name: Add login banner
+  description: Admin adds a legal notice to the login banner
+  tactic: benign
+  technique: {attack_id: BENIGN-PROFILE, name: Admin environment configuration}
+  platforms:
+    linux:
+      sh:
+        command: |
+          mkdir -p /etc/profile.d && printf 'echo "Authorised use only. Activity is monitored."\n' > /etc/profile.d/00-banner.sh

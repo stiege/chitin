@@ -1,0 +1,41 @@
+[general]
+poll_interval_secs = 10
+
+[models]
+model_dir = "/chitin/models"
+orchestrator = "orchestrator.gguf"
+context_size = 32768
+threads = 4
+
+[policy]
+allowed_actions = ["alert", "escalate"]
+max_action_entropy = 0.55
+max_actions_per_cycle = 3
+
+[telemetry]
+debug_mode = true
+log_path = "/chitin/telemetry/chitin-telemetry.jsonl"
+
+[specialists.network]
+model = "network.gguf"
+description = "Network analysis: connections, DNS, lateral movement, protocol anomalies"
+
+[specialists.persistence]
+model = "persistence.gguf"
+description = "Persistence mechanisms: cron jobs, systemd units, config drift, LOLBins, user accounts"
+
+[specialists.forensic]
+model = "forensic.gguf"
+description = "Forensic analysis: timeline reconstruction, log correlation, multi-stage attack chains"
+
+[specialists.privilege]
+model = "privilege.gguf"
+description = "Privilege escalation: setuid/setgid binaries, sudo abuse (T1548), capability drift, rootkits (T1014), LD_PRELOAD hijacking (T1574), container escapes (T1611), process injection (T1055), polkit/pkexec abuse"
+
+[specialists.credential]
+model = "credential.gguf"
+description = "Credential access: /etc/shadow reads, SSH key harvesting (T1552.004), bash history credential exposure (T1552.003), credential dumping (T1003), PAM backdoors (T1556), network sniffing (T1040), MITM interception (T1557), cloud metadata theft (T1552.005), password spraying (T1110.003)"
+
+[specialists.impact]
+model = "impact.gguf"
+description = "Impact detection: cryptomining (T1496), data destruction (T1485), service disruption (T1489), ransomware encryption (T1486), backup destruction (T1490), disk wipe (T1561), system shutdown (T1529), account lockout (T1531), DDoS/botnet (T1498)"

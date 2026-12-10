@@ -1,0 +1,49 @@
+services:
+  web:
+    image: php:8.2-apache
+    container_name: lamp-web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./html:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - lamp-net
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: lamp-db
+    environment:
+      MYSQL_ROOT_PASSWORD: training
+      MYSQL_DATABASE: app
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - lamp-net
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: lamp-pma
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: training
+    depends_on:
+      - db
+    networks:
+      - lamp-net
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+
+networks:
+  lamp-net:
+    driver: bridge

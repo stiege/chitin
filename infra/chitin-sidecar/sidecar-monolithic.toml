@@ -1,0 +1,46 @@
+[general]
+poll_interval_secs = 10
+
+[models]
+model_dir = "/chitin/models"
+orchestrator = "orchestrator.gguf"   # ignored when monolithic is set
+monolithic = "monolithic.gguf"
+context_size = 32768
+threads = 4
+
+[policy]
+allowed_actions = ["alert", "escalate"]
+max_action_entropy = 0.55
+max_actions_per_cycle = 3
+
+[telemetry]
+debug_mode = true
+log_path = "/chitin/telemetry/chitin-telemetry.jsonl"
+
+# Specialist descriptions are retained here so the same config.toml schema is
+# accepted by both the split-architecture and monolithic binary, but in
+# monolithic mode they are unused.
+
+[specialists.network]
+model = "network.gguf"
+description = "Network analysis"
+
+[specialists.persistence]
+model = "persistence.gguf"
+description = "Persistence mechanisms"
+
+[specialists.forensic]
+model = "forensic.gguf"
+description = "Forensic timeline"
+
+[specialists.privilege]
+model = "privilege.gguf"
+description = "Privilege escalation"
+
+[specialists.credential]
+model = "credential.gguf"
+description = "Credential access"
+
+[specialists.impact]
+model = "impact.gguf"
+description = "Impact detection"

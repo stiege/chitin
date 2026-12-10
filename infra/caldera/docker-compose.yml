@@ -1,0 +1,210 @@
+services:
+  caldera:
+    image: mitre/caldera:latest
+    container_name: caldera
+    ports:
+      - "8888:8888"  # Web UI + API
+      - "7010:7010"  # Agent contact (HTTP)
+      - "7011:7011"  # Agent contact (TCP)
+    volumes:
+      - caldera-data:/usr/src/app/data
+      - ./local.yml:/usr/src/app/conf/local.yml:ro
+      # No bootstrap abilities, 3-6 s beacons (see file header).
+      - ./agents.yml:/usr/src/app/conf/agents.yml:ro
+      # Atomic plugin 2.9.0 hangs forever ingesting current Atomic Red Team
+      # content; patched copy skips (and logs) unresolvable tests instead.
+      - ./patches/atomic_svc.py:/usr/src/app/plugins/atomic/app/atomic_svc.py:ro
+      # Ingested atomic abilities persist here, so ingestion runs once.
+      - caldera-atomic:/usr/src/app/plugins/atomic/data
+      # Benign admin abilities (repo-tracked) for AUGENBLICK training data.
+      - ./abilities/chitin-benign:/usr/src/app/data/abilities/chitin-benign:ro
+    networks:
+      - caldera-net   # published ports for the host API/UI
+      - caldera-lab   # reachable by targets as http://caldera:8888
+    restart: unless-stopped
+
+  # eBPF exec tracer feeding Chitin's `execs` section (see exec-tracer/execs.bt).
+  # Privileged with host PID namespace so it can attach the kernel probe; logs
+  # containerised processes only. Start only for data generation:
+  #   docker compose --profile tracer up -d exec-tracer
+  # The probe detaches when the container stops; nothing persists on the host.
+  exec-tracer:
+    image: quay.io/iovisor/bpftrace:latest
+    container_name: chitin-exec-tracer
+    profiles: ["tracer"]
+    privileged: true
+    pid: host
+    environment:
+      - BPFTRACE_MAX_STRLEN=200
+    volumes:
+      - /sys/kernel/debug:/sys/kernel/debug
+      - /sys/kernel/btf:/sys/kernel/btf:ro
+      - /lib/modules:/lib/modules:ro
+      - ./exec-tracer:/bt:ro
+      - ./exec-log:/out
+    command: ["bpftrace", "-o", "/out/execs.tsv", "/bt/execs.bt"]
+    restart: "no"
+
+  target-ubuntu:
+    build:
+      context: .
+      dockerfile: target-ubuntu.Dockerfile
+    image: chitin-target-ubuntu:latest
+    container_name: target-ubuntu
+    profiles: ["ubuntu", "all"]
+    command: ["bash", "/entrypoint.sh"]
+    volumes:
+      - ./payloads/sandcat.go-linux:/tmp/sandcat:ro
+      - ./entrypoint-apt.sh:/entrypoint.sh:ro
+    networks:
+      - caldera-lab
+    depends_on:
+      - caldera
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f sandcat && pgrep sshd"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 45s
+
+  target-alpine:
+    build:
+      context: .
+      dockerfile: target-alpine.Dockerfile
+    image: chitin-target-alpine:latest
+    container_name: target-alpine
+    profiles: ["alpine", "all"]
+    command: ["sh", "/entrypoint.sh"]
+    volumes:
+      - ./payloads/sandcat.go-linux:/tmp/sandcat:ro
+      - ./entrypoint-apk.sh:/entrypoint.sh:ro
+    networks:
+      - caldera-lab
+    depends_on:
+      - caldera
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f sandcat && pgrep sshd"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  target-debian:
+    build:
+      context: .
+      dockerfile: target-debian.Dockerfile
+    image: chitin-target-debian:latest
+    container_name: target-debian
+    profiles: ["debian", "all"]
+    command: ["bash", "/entrypoint.sh"]
+    volumes:
+      - ./payloads/sandcat.go-linux:/tmp/sandcat:ro
+      - ./entrypoint-apt.sh:/entrypoint.sh:ro
+    networks:
+      - caldera-lab
+    depends_on:
+      - caldera
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f sandcat && pgrep sshd"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 45s
+
+  # Chitin sidecars share PID + network namespaces with each target so they
+  # observe the victim's processes/sockets directly while running their own
+  # (GPU-enabled, glibc 2.39) userland.
+  chitin-ubuntu:
+    image: chitin-sidecar:latest
+    container_name: chitin-ubuntu
+    profiles: ["ubuntu", "all"]
+    pid: "container:target-ubuntu"
+    network_mode: "container:target-ubuntu"
+    cap_add:
+      - SYS_PTRACE
+      - KILL
+      - NET_ADMIN
+    volumes:
+      - ../../models:/chitin/models:ro
+      - ../chitin-sidecar/${SIDECAR_CONFIG:-sidecar.toml}:/chitin/config/sidecar.toml:ro
+      - ./telemetry/ubuntu:/chitin/telemetry
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    depends_on:
+      target-ubuntu:
+        condition: service_healthy
+
+  chitin-alpine:
+    image: chitin-sidecar:latest
+    container_name: chitin-alpine
+    profiles: ["alpine", "all"]
+    pid: "container:target-alpine"
+    network_mode: "container:target-alpine"
+    cap_add:
+      - SYS_PTRACE
+      - KILL
+      - NET_ADMIN
+    volumes:
+      - ../../models:/chitin/models:ro
+      - ../chitin-sidecar/${SIDECAR_CONFIG:-sidecar.toml}:/chitin/config/sidecar.toml:ro
+      - ./telemetry/alpine:/chitin/telemetry
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    depends_on:
+      target-alpine:
+        condition: service_healthy
+
+  chitin-debian:
+    image: chitin-sidecar:latest
+    container_name: chitin-debian
+    profiles: ["debian", "all"]
+    pid: "container:target-debian"
+    network_mode: "container:target-debian"
+    cap_add:
+      - SYS_PTRACE
+      - KILL
+      - NET_ADMIN
+    volumes:
+      - ../../models:/chitin/models:ro
+      - ../chitin-sidecar/${SIDECAR_CONFIG:-sidecar.toml}:/chitin/config/sidecar.toml:ro
+      - ./telemetry/debian:/chitin/telemetry
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    depends_on:
+      target-debian:
+        condition: service_healthy
+
+volumes:
+  caldera-data:
+  caldera-atomic:
+
+networks:
+  caldera-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+  # Targets run real attack techniques on baelor's kernel. An internal network
+  # has no route off the host, so scans and C2 tests cannot reach the LAN or
+  # internet; abilities that need downloads fail and are excluded from labels.
+  caldera-lab:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16

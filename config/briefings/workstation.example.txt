@@ -1,0 +1,2 @@
+Developer workstation (Ubuntu), one owner. The owner runs Claude Code, an AI coding agent, through the working day: each of its shell commands is a `/bin/bash -c source ~/.claude/shell-snapshots/... && eval '<command>'` process with LD_LIBRARY_PATH handling, followed by the development tools it starts (uv, cargo, docker, kubectl, helm, tofu, ssh to the owner's other hosts).
+Packages are upgraded with apt when the owner runs it; upgrades rewrite files under /etc/pam.d, /etc/systemd/system and /usr/lib/systemd/system and restart the services that own them.
