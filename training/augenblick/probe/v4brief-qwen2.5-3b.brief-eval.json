@@ -1,0 +1,137 @@
+{
+ "name": "v4brief-qwen2.5-3b",
+ "dataset": "training/augenblick/dataset-brief",
+ "threshold": 0.9,
+ "variants": {
+  "val": {
+   "attack": {
+    "n": 150,
+    "target_mean": 1.0,
+    "p_mean": 0.943,
+    "flagged": 0.92
+   },
+   "disguised": {
+    "n": 150,
+    "target_mean": 1.0,
+    "p_mean": 0.992,
+    "flagged": 1.0
+   },
+   "matched": {
+    "n": 150,
+    "target_mean": 0.0,
+    "p_mean": 0.024,
+    "flagged": 0.0
+   },
+   "original": {
+    "n": 150,
+    "target_mean": 0.44,
+    "p_mean": 0.436,
+    "flagged": 0.387
+   },
+   "quiet": {
+    "n": 150,
+    "target_mean": 0.0,
+    "p_mean": 0.042,
+    "flagged": 0.0
+   },
+   "strict": {
+    "n": 150,
+    "target_mean": 0.97,
+    "p_mean": 0.931,
+    "flagged": 0.913
+   },
+   "unexplained": {
+    "n": 150,
+    "target_mean": 0.92,
+    "p_mean": 0.868,
+    "flagged": 0.3
+   }
+  },
+  "test_ood": {
+   "attack": {
+    "n": 150,
+    "target_mean": 1.0,
+    "p_mean": 0.905,
+    "flagged": 0.86
+   },
+   "disguised": {
+    "n": 46,
+    "target_mean": 1.0,
+    "p_mean": 0.991,
+    "flagged": 1.0
+   },
+   "disguised:containers": {
+    "n": 10,
+    "target_mean": 1.0,
+    "p_mean": 0.986,
+    "flagged": 1.0
+   },
+   "matched": {
+    "n": 90,
+    "target_mean": 0.0,
+    "p_mean": 0.004,
+    "flagged": 0.0
+   },
+   "matched:containers": {
+    "n": 16,
+    "target_mean": 0.0,
+    "p_mean": 0.019,
+    "flagged": 0.0
+   },
+   "original": {
+    "n": 150,
+    "target_mean": 0.773,
+    "p_mean": 0.672,
+    "flagged": 0.613
+   },
+   "quiet": {
+    "n": 41,
+    "target_mean": 0.0,
+    "p_mean": 0.009,
+    "flagged": 0.0
+   },
+   "strict": {
+    "n": 18,
+    "target_mean": 0.97,
+    "p_mean": 0.941,
+    "flagged": 1.0
+   },
+   "strict:containers": {
+    "n": 2,
+    "target_mean": 0.97,
+    "p_mean": 0.221,
+    "flagged": 0.0
+   },
+   "unexplained": {
+    "n": 39,
+    "target_mean": 0.92,
+    "p_mean": 0.883,
+    "flagged": 0.385
+   },
+   "unexplained:containers": {
+    "n": 16,
+    "target_mean": 0.92,
+    "p_mean": 0.119,
+    "flagged": 0.0
+   }
+  }
+ },
+ "compare": {
+  "val": {
+   "original_auroc": 0.987,
+   "attack_vs_benign": 0.991,
+   "disguised_vs_matched": 1.0,
+   "unexplained_vs_matched": 1.0,
+   "strict_vs_matched": 1.0
+  },
+  "test_ood": {
+   "original_auroc": 0.99,
+   "attack_vs_benign": 0.998,
+   "disguised_vs_matched": 1.0,
+   "unexplained_vs_matched": 1.0,
+   "strict_vs_matched": 1.0,
+   "disguised_vs_matched:containers": 1.0,
+   "unexplained_vs_matched:containers": 0.895
+  }
+ }
+}

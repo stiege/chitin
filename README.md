@@ -115,6 +115,7 @@ Lab, `malicious` question, calibrated (`training/augenblick/eval/`):
 | v1c: LoRA | compacted snapshot | 0.996 | 0.988 |
 | v2d: LoRA | delta, names neutralised | 0.993 | 0.997 |
 | v3drh: LoRA | delta + real-host negatives | 0.991 | 0.996 |
+| v4brief: LoRA | delta + host briefing | 0.998 | 0.997 |
 
 Real hosts (benign by construction):
 
@@ -129,7 +130,41 @@ Real hosts (benign by construction):
   14 alert with no briefing, 15 with an unrelated one, 15 with a strict
   "no shells, no dev tools" one, and 0 with a workstation briefing that describes
   the agent and apt. On lab data the same briefing costs some recall, which is
-  what v4 (trained with briefings) is for. v4 results will be added here.
+  what v4 (trained with briefings) is for.
+
+### v4: trained with briefings
+
+Lab, per briefing variant (`eval_briefing.py`, AUROC of the malicious score between
+two groups; 0.5 is chance):
+
+| Comparison | v3 val | v4 val | v3 test_ood | v4 test_ood |
+|---|---|---|---|---|
+| unbriefed lab states | 0.995 | 0.987 | 0.992 | 0.990 |
+| disguised attack vs matched activity | 0.58 | 1.00 | 0.60 | 1.00 |
+| unexplained vs explained activity | 0.45 | 1.00 | 0.48 | 1.00 |
+| strict briefing vs explained activity | 0.43 | 1.00 | 0.48 | 1.00 |
+| held-out activity (containers): disguised vs matched | | | 0.98 | 1.00 |
+| held-out activity (containers): unexplained vs matched | | | 0.33 | 0.90 |
+
+v3 cannot tell a disguised attack from the briefed activity; v4 separates every
+synthetic variant, including on the activity it never saw. Briefed lab attacks
+flagged at 0.9 rise from 71% to 86-92%.
+
+Same workstation, same 25 h, replayed through the live watcher:
+
+| Model | No briefing | Workstation briefing |
+|---|---|---|
+| v3 | 42 groups | 3 groups |
+| v4 | 33 groups | 4 groups |
+
+The briefing does its job for the AI agent's commands. It does not for the `apt`
+upgrade: v4 flags the 31 rewritten PAM lines at p 0.97 *with* the briefing that
+explains them. The synthetic upgrades it was trained on touch 2-4 familiar PAM
+lines, and its disguised examples are PAM backdoors; a real upgrade rewrites
+dozens of lines and modules (`pam_sss`, `pam_ecryptfs`, `sufficient` rules) the
+synthetic data never shows, so the model reads it as the disguise. The other three
+groups are `sudo` and config-management lines the example briefing does not
+mention. The next dataset needs real package-manager rewrites as matched examples.
 
 ## Repository layout
 
