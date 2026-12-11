@@ -15,6 +15,11 @@ a host nobody has briefed. On top, briefed variants:
                    the agent's shell wrapper, pam_exec among upgraded PAM
                    files, curl|sh cron beside the backup job); the briefing
                    explains the routine activity                            target 1
+    unevidenced    (activities whose capture records evidence: package
+                   upgrades) the briefing explains the activity, but the
+                   evidence is missing: PAM files rewritten with no package
+                   transaction, or one with no PAM package in it; a share
+                   (--unevidenced-share) of that activity's matched rows     --unexplained-target
     quiet          no injection; any briefing                               target 0
   malicious sources
     attack         the lab attack unchanged, under a briefing (sometimes
@@ -76,6 +81,8 @@ def main() -> None:
     ap.add_argument("--attack-briefed", type=float, default=0.6, help="share of malicious rows given a briefed copy")
     ap.add_argument("--unexplained-target", type=float, default=0.92)
     ap.add_argument("--strict-target", type=float, default=0.97)
+    ap.add_argument("--unevidenced-share", type=float, default=0.4,
+                    help="share of matched rows, for activities with evidence, that drop the evidence")
     ap.add_argument("--synthetic-questions", type=int, default=2, help="malicious wordings per synthetic train row")
     ap.add_argument("--tactic-negatives", type=int, default=2)
     ap.add_argument("--seed", type=int, default=11)
@@ -134,7 +141,10 @@ def main() -> None:
                 act = rng.choice(acts)
                 p = act.params(rng)
                 others = [(a, a.params(rng)) for a in rng.sample([a for a in acts if a is not act], k=rng.randint(0, 2))]
-                if variant == "matched":
+                if variant == "matched" and act.unevidenced and rng.random() < args.unevidenced_share:
+                    emit("unevidenced", act, compose(rng, [(act, p)] + others), inject(text, act.unevidenced(p, rng)),
+                         args.unexplained_target, k=k)
+                elif variant == "matched":
                     emit(variant, act, compose(rng, [(act, p)] + others), inject(text, act.lines(p, rng)), 0.0, k=k)
                 elif variant == "unexplained":
                     briefing = compose(rng, others) if others and rng.random() < 0.6 else None
@@ -143,7 +153,7 @@ def main() -> None:
                     emit(variant, act, compose(rng, [], strict=True), inject(text, act.lines(p, rng)),
                          args.strict_target, k=k)
                 elif variant == "disguised":
-                    body = inject(text, act.lines(p, rng)) if rng.random() < 0.5 else text
+                    body = inject(text, act.lines(p, rng)) if not act.disguise_complete and rng.random() < 0.5 else text
                     emit(variant, act, compose(rng, [(act, p)] + others), inject(body, act.disguise(p, rng)), 1.0, k=k)
                 else:
                     strict = rng.random() < 0.3

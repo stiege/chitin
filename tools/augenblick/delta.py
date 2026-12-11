@@ -28,20 +28,26 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from label_snapshots import DIGITS, filter_state, norm_lines  # noqa: E402
+from label_snapshots import DIGITS, filter_state, norm_lines_ordered  # noqa: E402
 
-PINNED = ["crontabs", "users", "ssh_keys", "persistence"]
+PINNED = ["crontabs", "users", "ssh_keys", "persistence", "packages"]
 # Sections that are themselves a time window ("modified in the last 24 h"):
 # an entry leaving them is ageing out, not a deletion, so only additions are
 # shown. Found on archlinux (v2): chitin's own unit, installed the day before
 # capture, aged out and was rendered as 10 removed lines in every state.
-WINDOWED = {"persistence"}
+# packages shares persistence's 24 h window, so an upgrade stays visible for
+# as long as the files it rewrote do (baelor, 9 Dec: apt had exited before the
+# first state that showed its PAM rewrite).
+WINDOWED = {"persistence", "packages"}
+# Sections keyed on the exact line: a package line differs from the previous
+# upgrade of the same package only in its version digits.
+EXACT = {"packages"}
 ROLLING = ["processes", "network", "logins", "recent_logs", "bash_history"]
 SECTIONS = PINNED + ROLLING
 TITLES = {"processes": "Processes", "network": "Network", "logins": "Recent Logins",
           "crontabs": "Crontabs", "users": "Local Users", "ssh_keys": "Authorized SSH Keys",
           "bash_history": "Recent Shell History", "recent_logs": "Recent Logs",
-          "persistence": "Persistence Surfaces"}
+          "persistence": "Persistence Surfaces", "packages": "Package Manager"}
 PLACEHOLDER = re.compile(r"^\(.*\)$|^=== .* ===$")
 
 # Attack-tool artefacts that are names, not behaviour (see probe_reasons.py).
@@ -88,10 +94,11 @@ class DeltaTracker:
         now = parse_ts(state["timestamp"])
         host = state["hostname"]
         cur: dict[str, dict[str, str]] = defaultdict(dict)
-        for sec, line in norm_lines(state):
+        for sec, line in norm_lines_ordered(state):
             if sec not in SECTIONS or PLACEHOLDER.match(line):
                 continue
-            cur[sec][DIGITS.sub("0", line.replace(host, "HOST"))] = line
+            key = line.replace(host, "HOST")
+            cur[sec][key if sec in EXACT else DIGITS.sub("0", key)] = line
         self.host, self.ts = host, state["timestamp"]
         self.known: dict[str, int] = {}
         self.changes: list[tuple[str, str, str, str]] = []

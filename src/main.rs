@@ -12,6 +12,7 @@ mod inference;
 mod monitor;
 #[cfg(feature = "inference")]
 mod orchestrator;
+mod packages;
 #[cfg(feature = "inference")]
 mod policy;
 #[cfg(feature = "inference")]
@@ -52,6 +53,11 @@ fn main() -> anyhow::Result<()> {
     // `chitin compact in.jsonl out.jsonl` bounds stored states into model inputs.
     if args.get(1).map(String::as_str) == Some("compact") {
         return compact::run(&args);
+    }
+    // `chitin backfill-packages in.jsonl out.jsonl` adds the packages field to
+    // states captured before it existed, from this host's package logs.
+    if args.get(1).map(String::as_str) == Some("backfill-packages") {
+        return snapshot::backfill_packages(&args);
     }
     #[cfg(not(feature = "inference"))]
     anyhow::bail!("this chitin build has no inference feature; only `chitin snapshot` is available");

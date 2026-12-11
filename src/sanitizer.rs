@@ -172,6 +172,7 @@ pub fn sanitize_system_state(state: &SystemState) -> SystemState {
         bash_history: sanitize_field(&state.bash_history),
         persistence: sanitize_field(&state.persistence),
         execs: sanitize_field(&state.execs),
+        packages: sanitize_field(&state.packages),
     }
 }
 

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' role="img" aria-label="Chitin: snapshot, delta, 3B model, grouping and triage, with verdicts fed back">
+<title>Chitin: snapshot, delta, 3B model, grouping and triage, with verdicts fed back</title>
+<rect width="1000" height="470" rx="12" fill="#191919" stroke="#3a3a3a"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9c9c9c"/></marker></defs>
+<text x="36" y="66" font-size="40" font-weight="700" fill="#efefef" text-anchor="start">Chitin</text>
+<text x="36" y="98" font-size="16" font-weight="400" fill="#9c9c9c" text-anchor="start">A 3B model that watches a Linux host and asks one narrow question about what changed: does this look like an attack?</text>
+<rect x="36" y="140" width="164" height="100" rx="10" fill="#191919" stroke="#474747" stroke-width="1"/>
+<text x="52" y="174" font-size="18" font-weight="700" fill="#efefef" text-anchor="start">Snapshot</text>
+<text x="50" y="200" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">every minute, read-only:</text>
+<text x="50" y="219" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">processes, persistence, logs</text>
+<rect x="226" y="140" width="164" height="100" rx="10" fill="#191919" stroke="#474747" stroke-width="1"/>
+<text x="242" y="174" font-size="18" font-weight="700" fill="#efefef" text-anchor="start">Delta</text>
+<text x="240" y="200" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">only what is new against</text>
+<text x="240" y="219" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">this host's own baseline</text>
+<path d="M204,190.0 H220" stroke="#9c9c9c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="416" y="140" width="164" height="100" rx="10" fill="#1d2533" stroke="#6aabf1" stroke-width="2"/>
+<text x="432" y="174" font-size="18" font-weight="700" fill="#6aabf1" text-anchor="start">3B model</text>
+<text x="430" y="200" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">p(malicious) from token</text>
+<text x="430" y="219" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">probabilities; alert ≥ 0.9</text>
+<path d="M394,190.0 H410" stroke="#9c9c9c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="606" y="140" width="164" height="100" rx="10" fill="#191919" stroke="#474747" stroke-width="1"/>
+<text x="622" y="174" font-size="18" font-weight="700" fill="#efefef" text-anchor="start">Group</text>
+<text x="620" y="200" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">hide sections, re-score:</text>
+<text x="620" y="219" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">one alert per cause</text>
+<path d="M584,190.0 H600" stroke="#9c9c9c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="796" y="140" width="164" height="100" rx="10" fill="#191919" stroke="#474747" stroke-width="1"/>
+<text x="812" y="174" font-size="18" font-weight="700" fill="#efefef" text-anchor="start">Triage</text>
+<text x="810" y="200" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">code-gathered context,</text>
+<text x="810" y="219" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">a larger model, a person</text>
+<path d="M774,190.0 H790" stroke="#9c9c9c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M878.0,244 V284 H498.0 V250" fill="none" stroke="#6aabf1" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="688.0" y="306" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="middle">verdicts become the host's briefing and next round's training data</text>
+<line x1="36" y1="340" x2="964" y2="340" stroke="#303030"/>
+<text x="36" y="392" font-size="32" font-weight="700" fill="#efefef" text-anchor="start">0.99</text>
+<text x="36" y="418" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">AUROC on ATT&amp;CK techniques</text>
+<text x="36" y="436" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">never seen in training</text>
+<text x="346" y="392" font-size="32" font-weight="700" fill="#efefef" text-anchor="start">6 → 0</text>
+<text x="346" y="418" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">alert groups over 25 h on a real</text>
+<text x="346" y="436" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">workstation, without → with a briefing</text>
+<text x="656" y="392" font-size="32" font-weight="700" fill="#efefef" text-anchor="start">16 GB</text>
+<text x="656" y="418" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">laptop GPU trains it in under three</text>
+<text x="656" y="436" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">hours; scoring runs on the host</text>
+</svg>

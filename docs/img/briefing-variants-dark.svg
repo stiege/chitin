@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="552" viewBox="0 0 780 552" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' role="img" aria-label="Share of briefed lab states flagged at 0.9: none when the briefing explains the activity, most or all when it doesn't, every disguised attack, few PAM rewrites without their package">
+<title>Share of briefed lab states flagged at 0.9: none when the briefing explains the activity, most or all when it doesn't, every disguised attack, few PAM rewrites without their package</title>
+<rect width="780" height="552" rx="12" fill="#191919" stroke="#3a3a3a"/>
+<text x="24" y="36" font-size="18" font-weight="700" fill="#efefef" text-anchor="start">What the briefing does: share of states flagged at p ≥ 0.9</text>
+<text x="24" y="58" font-size="13" font-weight="400" fill="#9c9c9c" text-anchor="start">Lab states with a host briefing and injected activity, by how the briefing relates to it.</text>
+<line x1="330" y1="96" x2="330" y2="478" stroke="#303030"/>
+<text x="330" y="88" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">0%</text>
+<line x1="425.0" y1="96" x2="425.0" y2="478" stroke="#303030"/>
+<text x="425.0" y="88" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">25%</text>
+<line x1="520.0" y1="96" x2="520.0" y2="478" stroke="#303030"/>
+<text x="520.0" y="88" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">50%</text>
+<line x1="615.0" y1="96" x2="615.0" y2="478" stroke="#303030"/>
+<text x="615.0" y="88" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">75%</text>
+<line x1="710.0" y1="96" x2="710.0" y2="478" stroke="#303030"/>
+<text x="710.0" y="88" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle">100%</text>
+<text x="24" y="116" font-size="12" font-weight="700" fill="#9c9c9c" text-anchor="start">SHOULD STAY QUIET</text>
+<text x="36" y="134" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start">Briefed host, nothing injected</text>
+<text x="36" y="151" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">the briefing alone</text>
+<text x="336.0" y="134.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">0%</text>
+<text x="336.0" y="152.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">0%</text>
+<text x="36" y="180" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start">Activity the briefing explains</text>
+<text x="36" y="197" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">agent commands, upgrades, backups, ...</text>
+<text x="336.0" y="180.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">0%</text>
+<text x="336.0" y="198.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">0%</text>
+<text x="24" y="254" font-size="12" font-weight="700" fill="#9c9c9c" text-anchor="start">SHOULD ALERT</text>
+<text x="36" y="272" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start">Activity the briefing doesn't mention</text>
+<text x="36" y="289" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">routine elsewhere, unexplained here</text>
+<path d="M330,260 H581.74 Q585.74,260 585.74,264 V272 Q585.74,276 581.74,276 H330 Z" fill="#338ced"/>
+<text x="591.74" y="272.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">67%</text>
+<path d="M330,278 H601.5 Q605.5,278 605.5,282 V290 Q605.5,294 601.5,294 H330 Z" fill="#e76624"/>
+<text x="611.5" y="290.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">72%</text>
+<text x="36" y="318" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start">Activity the briefing rules out</text>
+<text x="36" y="335" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">the briefing says it shouldn't happen</text>
+<path d="M330,306 H695.74 Q699.74,306 699.74,310 V318 Q699.74,322 695.74,322 H330 Z" fill="#338ced"/>
+<text x="705.74" y="318.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">97%</text>
+<path d="M330,324 H706.0 Q710.0,324 710.0,328 V336 Q710.0,340 706.0,340 H330 Z" fill="#e76624"/>
+<text x="716.0" y="336.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">100%</text>
+<text x="36" y="364" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start">Attack disguised as briefed activity</text>
+<text x="36" y="381" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">e.g. pam_exec among upgraded PAM files</text>
+<path d="M330,352 H706.0 Q710.0,352 710.0,356 V364 Q710.0,368 706.0,368 H330 Z" fill="#338ced"/>
+<text x="716.0" y="364.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">100%</text>
+<path d="M330,370 H706.0 Q710.0,370 710.0,374 V382 Q710.0,386 706.0,386 H330 Z" fill="#e76624"/>
+<text x="716.0" y="382.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">100%</text>
+<text x="36" y="410" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start">Lab attack on a briefed host</text>
+<text x="36" y="427" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">Atomic Red Team abilities</text>
+<path d="M330,398 H672.94 Q676.94,398 676.94,402 V410 Q676.94,414 672.94,414 H330 Z" fill="#338ced"/>
+<text x="682.94" y="410.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">91%</text>
+<path d="M330,416 H647.86 Q651.86,416 651.86,420 V428 Q651.86,432 647.86,432 H330 Z" fill="#e76624"/>
+<text x="657.86" y="428.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">85%</text>
+<text x="36" y="456" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start">PAM rewrite without its package</text>
+<text x="36" y="473" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">upgrade briefed, no PAM package in it</text>
+<path d="M330,444 H349.94 Q353.94,444 353.94,448 V456 Q353.94,460 349.94,460 H330 Z" fill="#338ced"/>
+<text x="359.94" y="456.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">6%</text>
+<text x="336.0" y="474.5" font-size="12" font-weight="600" fill="#efefef" text-anchor="start">0%</text>
+<line x1="330" y1="96" x2="330" y2="478" stroke="#474747"/>
+<rect x="24" y="502" width="12" height="12" rx="3" fill="#338ced"/>
+<text x="42" y="512" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start">val: unseen episodes</text>
+<rect x="224" y="502" width="12" height="12" rx="3" fill="#e76624"/>
+<text x="242" y="512" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start">test_ood: unseen ATT&amp;CK techniques</text>
+<text x="24" y="536" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="start">States per row (val/test_ood): 63/7 for the PAM row, 150/17 for ruled-out activity, 39 to 150 otherwise.</text>
+</svg>

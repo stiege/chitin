@@ -17,9 +17,12 @@ and the comparisons that say whether the briefing is used the right way:
   disguised_vs_matched  attack dressed as the briefed activity vs the activity itself
   unexplained_vs_matched  same activity, explained or not: does the briefing move p
   strict_vs_matched     out of character vs explained
+  unevidenced_vs_matched  briefed activity with its evidence missing (a PAM
+                        rewrite and no package transaction) vs with it
 
 test_ood also holds the held-out activity (containers), reported separately as
-<variant>:containers.
+<variant>:containers. Package upgrades are also reported on their own, as
+<variant>:package_upgrade (their rows still count in the overall variants).
 
 Usage:
   uv run tools/augenblick/eval_briefing.py --name v3drh-qwen2.5-3b --dataset training/augenblick/dataset-brief --device mps
@@ -37,6 +40,8 @@ from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).parent))
 from briefing import HELD_OUT  # noqa: E402
+
+PER_ACTIVITY = {"package_upgrade"}
 from build_questions import WORDINGS  # noqa: E402
 from eval_scorer import LogprobScorer, softmax  # noqa: E402
 
@@ -60,6 +65,7 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--device", choices=["cuda", "mps"], default="cuda")
     ap.add_argument("--seed", type=int, default=5)
+    ap.add_argument("--out", type=Path, help="default probe/<name>.brief-eval.json")
     args = ap.parse_args()
 
     ev = json.loads((AUG / "eval" / f"{args.name}.json").read_text())
@@ -78,6 +84,8 @@ def main() -> None:
         if r.get("activity") in HELD_OUT:
             v += ":" + r["activity"]
         groups[(r["split"], v)].append((r["snapshot_id"], r["input"]))
+        if r.get("activity") in PER_ACTIVITY:  # also scored on its own
+            groups[(r["split"], f"{v}:{r['activity']}")].append((r["snapshot_id"], r["input"]))
     rng = random.Random(args.seed)
     for k, rows in groups.items():
         if args.per_group and len(rows) > args.per_group:
@@ -114,13 +122,17 @@ def main() -> None:
             "unexplained_vs_matched": auroc(ps("unexplained"), ps("matched")),
             "strict_vs_matched": auroc(ps("strict"), ps("matched")),
         }
+        cmp["unevidenced_vs_matched"] = auroc(ps("unevidenced"), ps("matched"))
+        for a in sorted(PER_ACTIVITY):
+            cmp[f"disguised_vs_matched:{a}"] = auroc(ps(f"disguised:{a}"), ps(f"matched:{a}"))
+            cmp[f"unevidenced_vs_matched:{a}"] = auroc(ps(f"unevidenced:{a}"), ps(f"matched:{a}"))
         if split == "test_ood":
             for a in sorted(HELD_OUT):
                 cmp[f"disguised_vs_matched:{a}"] = auroc(ps(f"disguised:{a}"), ps(f"matched:{a}"))
                 cmp[f"unexplained_vs_matched:{a}"] = auroc(ps(f"unexplained:{a}"), ps(f"matched:{a}"))
         res["compare"][split] = {k: (round(v, 3) if v is not None else None) for k, v in cmp.items()}
 
-    out = AUG / "probe" / f"{args.name}.brief-eval.json"
+    out = args.out or AUG / "probe" / f"{args.name}.brief-eval.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))

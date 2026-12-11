@@ -1,5 +1,10 @@
 # Chitin
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.svg">
+  <img alt="Chitin pipeline: a snapshot every minute, a delta against the host's baseline, a 3B model scoring p(malicious), grouping by cause, then triage; verdicts feed back as the host briefing and training data. 0.99 AUROC on unseen ATT&CK techniques; alert groups over 25 h on a real workstation fall from 6 to 0 with a briefing." src="docs/img/hero-light.svg">
+</picture>
+
 A small, local model that watches a Linux host and asks one narrow question about
 what has changed: does this look like an attack?
 
@@ -64,6 +69,11 @@ The training pipeline is called AUGENBLICK (`tools/augenblick/`).
    baseline (`build_delta_dataset.py`), attack-tool names (Atomic Red Team paths,
    technique IDs) are rewritten to neutral ones so the model can't key on them,
    and benign deltas from a real host are added as negatives.
+6. **Package history.** Snapshots carry the last 24 h of package transactions from
+   the apt and pacman logs (`src/packages.rs`): who ran them, what changed, and
+   which packages ship files on persistence surfaces (PAM, sudoers, systemd, cron,
+   `ld.so`, shell profiles, udev). An upgrade that rewrites PAM files shows up
+   next to its rewrite even after the package manager has exited.
 
 ### Training and scoring
 
@@ -102,69 +112,58 @@ PAM files, config-management service accounts, backup cron jobs, containers) and
 are labelled by whether the briefing explains it. *Disguised* variants dress an
 attack as the briefed activity (a reverse shell inside the agent's wrapper, a
 `pam_exec` backdoor among upgraded PAM files) and stay malicious, so a briefing is
-never a free pass. One activity is held out to test whether the model reads the
+never a free pass. *Unevidenced* variants keep a briefing that explains upgrades but
+drop the PAM package from the transaction, so a PAM rewrite stays suspicious when
+nothing installed it. One activity is held out to test whether the model reads the
 briefing rather than memorising activities.
 
-## Results so far
+## Results
 
-Lab, `malicious` question, calibrated (`training/augenblick/eval/`):
+From the current model, `v5pkg` (`tools/augenblick/run_v5.sh`; results in
+`training/augenblick/eval/` and `training/augenblick/probe/`).
 
-| Model | Input | val AUROC | test_ood AUROC (unseen techniques) |
-|---|---|---|---|
-| v0: base Qwen2.5-3B, zero-shot | full snapshot | 0.705 | 0.731 |
-| v1c: LoRA | compacted snapshot | 0.996 | 0.988 |
-| v2d: LoRA | delta, names neutralised | 0.993 | 0.997 |
-| v3drh: LoRA | delta + real-host negatives | 0.991 | 0.996 |
-| v4brief: LoRA | delta + host briefing | 0.998 | 0.997 |
+### Lab
 
-Real hosts (benign by construction):
+`malicious` question, calibrated:
 
-- Full snapshots: v1c flagged every state on a home server at p > 0.5. Workstation
-  snapshots didn't fit the context at all. This is what motivated delta inputs.
-- v3 on a held-out workstation, 25 h, one state scored every 5 min: 25% of states
-  above 0.9, 0% above 0.99. Almost all of it is two causes: an `apt` upgrade that
-  rewrote PAM files, and an AI coding agent's shell commands.
-- Grouping turns that into tens of alert groups a day rather than an alert every
-  few minutes.
-- Briefings, zero-shot on v3 (never trained with one): of 15 real alert groups,
-  14 alert with no briefing, 15 with an unrelated one, 15 with a strict
-  "no shells, no dev tools" one, and 0 with a workstation briefing that describes
-  the agent and apt. On lab data the same briefing costs some recall, which is
-  what v4 (trained with briefings) is for.
-
-### v4: trained with briefings
-
-Lab, per briefing variant (`eval_briefing.py`, AUROC of the malicious score between
-two groups; 0.5 is chance):
-
-| Comparison | v3 val | v4 val | v3 test_ood | v4 test_ood |
-|---|---|---|---|---|
-| unbriefed lab states | 0.995 | 0.987 | 0.992 | 0.990 |
-| disguised attack vs matched activity | 0.58 | 1.00 | 0.60 | 1.00 |
-| unexplained vs explained activity | 0.45 | 1.00 | 0.48 | 1.00 |
-| strict briefing vs explained activity | 0.43 | 1.00 | 0.48 | 1.00 |
-| held-out activity (containers): disguised vs matched | | | 0.98 | 1.00 |
-| held-out activity (containers): unexplained vs matched | | | 0.33 | 0.90 |
-
-v3 cannot tell a disguised attack from the briefed activity; v4 separates every
-synthetic variant, including on the activity it never saw. Briefed lab attacks
-flagged at 0.9 rise from 71% to 86-92%.
-
-Same workstation, same 25 h, replayed through the live watcher:
-
-| Model | No briefing | Workstation briefing |
+| Split | Held out | AUROC |
 |---|---|---|
-| v3 | 42 groups | 3 groups |
-| v4 | 33 groups | 4 groups |
+| val | episodes | 0.996 |
+| test_ood | ATT&CK techniques never seen in training | 0.989 |
 
-The briefing does its job for the AI agent's commands. It does not for the `apt`
-upgrade: v4 flags the 31 rewritten PAM lines at p 0.97 *with* the briefing that
-explains them. The synthetic upgrades it was trained on touch 2-4 familiar PAM
-lines, and its disguised examples are PAM backdoors; a real upgrade rewrites
-dozens of lines and modules (`pam_sss`, `pam_ecryptfs`, `sufficient` rules) the
-synthetic data never shows, so the model reads it as the disguise. The other three
-groups are `sudo` and config-management lines the example briefing does not
-mention. The next dataset needs real package-manager rewrites as matched examples.
+With a briefing (`eval_briefing.py`):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/briefing-variants-dark.svg">
+  <img alt="Share of briefed lab states flagged at p 0.9. Should stay quiet: briefed host with nothing injected 0%, activity the briefing explains 0%. Should alert: activity the briefing doesn't mention 67% val and 72% test_ood; activity it rules out 97% and 100%; attack disguised as briefed activity 100% and 100%; lab attack on a briefed host 91% and 85%; PAM rewrite without its package 6% and 0%." src="docs/img/briefing-variants-light.svg" width="680">
+</picture>
+
+No attack dressed as the briefed activity got past the briefing. Two weak spots:
+
+- **A PAM rewrite with no PAM package behind it.** The model ranks it above a
+  real upgrade (AUROC 0.83 val, 0.64 test_ood) but rarely past 0.9. It has
+  learnt "a transaction is present" better than "a PAM package was in it".
+- **Activity held out of briefing training** (containers). The model ranks
+  unexplained containers above explained ones (AUROC 0.99) but flags none of 15
+  at 0.9. A new kind of routine activity needs training examples, not just a
+  line in the briefing.
+
+### A real workstation
+
+25 h of a developer workstation in normal use, replayed through the live watcher
+at 0.9. No attacks ran there, so every alert is a false positive.
+
+| Briefing | Alert groups |
+|---|---|
+| none | 6 |
+| workstation (`config/briefings/workstation.example.txt`) | 0 |
+
+Without a briefing the six are an AI coding agent's commands alongside new
+containers, `sudo` and screen-lock log lines, a print job, and an `apt` upgrade
+that rewrote 31 lines across the PAM stack. That rewrite is the hard case: it
+scores 0.91 without a briefing and 0.27 with one, because the briefing says the
+host takes upgrades and the Package Manager section shows the transaction that
+shipped those files.
 
 ## Repository layout
 
@@ -177,6 +176,7 @@ infra/targets/       a vulnerable web target for scenarios
 tools/augenblick/    data pipeline, training, evaluation, probes, live watcher
 training/augenblick/ ability pool and evaluation results
 types/               model I/O contracts
+docs/img/            README figures, drawn by tools/readme_figures.py
 ```
 
 Datasets, captures, adapters and run logs are not included: they are regenerated
@@ -189,6 +189,8 @@ Rust agent (snapshot only, no inference):
 ```sh
 cargo build --release --no-default-features
 ./target/release/chitin snapshot snapshots.jsonl 60000
+# add package history to a capture taken before the field existed
+./target/release/chitin backfill-packages old.jsonl new.jsonl
 ```
 
 Python tools run with [uv](https://docs.astral.sh/uv/) (dependencies are declared
@@ -197,13 +199,15 @@ inline in each script), e.g.:
 ```sh
 uv run tools/augenblick/build_delta_dataset.py --src training/augenblick/dataset \
     --out training/augenblick/dataset-delta --neutralise
-uv run tools/augenblick/train_lora.py --run training/augenblick/runs/v2d --examples 16000 \
-    --dataset training/augenblick/dataset-delta
+uv run tools/augenblick/build_briefing_dataset.py --src training/augenblick/dataset-delta \
+    --out training/augenblick/dataset-brief
+uv run tools/augenblick/train_lora.py --run training/augenblick/runs/mine --examples 20000 \
+    --dataset training/augenblick/dataset-brief
 ```
 
-`tools/augenblick/run_v*.sh` record the exact sequence for each model version.
-Training a 3B LoRA takes about two hours on a 16 GB laptop GPU; scoring also runs
-on Apple Silicon (`--device mps`).
+`tools/augenblick/run_v5.sh` records the exact sequence for the current model.
+Training a 3B LoRA takes under three hours on a 16 GB laptop GPU; scoring also
+runs on Apple Silicon (`--device mps`).
 
 ## Limitations
 
@@ -212,5 +216,8 @@ on Apple Silicon (`--device mps`).
 - No real attacks on the real hosts, so detection outside the lab is untested.
 - The lab attacks are Atomic Red Team abilities: noisy, single-step and
   well known. Quiet, multi-stage intrusions are a different problem.
+- Package history comes from the current apt and pacman logs only (not rotated
+  ones, not dnf), and an attacker with root can edit those logs. It explains
+  changes; it is not evidence that they are safe.
 - Briefings are trusted input. Whoever can write one can blind the model to what
   it describes, so they must come from an authenticated operator channel.

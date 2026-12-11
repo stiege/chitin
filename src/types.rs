@@ -31,6 +31,13 @@ pub struct SystemState {
     /// snapshot. Added Dec 2026; not yet rendered into runtime prompts.
     #[serde(default)]
     pub execs: String,
+    /// Package-manager transactions in the last 24 h and the packages among
+    /// them that ship files on persistence surfaces (src/packages.rs). Lets
+    /// the model see an upgrade alongside the PAM/systemd files it rewrote.
+    /// Added Dec 2026; older captures are backfilled with
+    /// `chitin backfill-packages`.
+    #[serde(default)]
+    pub packages: String,
 }
 
 /// Urgency level for routing decisions.

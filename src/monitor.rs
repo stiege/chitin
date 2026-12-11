@@ -30,6 +30,7 @@ pub fn gather_state(hostname: &str) -> SystemState {
         bash_history: gather_bash_history(),
         persistence: gather_persistence(),
         execs: gather_execs(),
+        packages: crate::packages::gather(target_root()),
     }
 }
 

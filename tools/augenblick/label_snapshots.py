@@ -41,7 +41,7 @@ from pathlib import Path
 
 CHITIN = Path(__file__).resolve().parents[2]
 SECTIONS = ["processes", "network", "logins", "crontabs", "recent_logs",
-            "users", "ssh_keys", "bash_history", "persistence", "execs"]
+            "users", "ssh_keys", "bash_history", "persistence", "execs", "packages"]
 # Exec lines age out of the tracer window by design: only additions count.
 ADDITIONS_ONLY = {"execs"}
 
@@ -77,7 +77,13 @@ def filter_state(state: dict) -> dict:
 
 def norm_lines(state: dict) -> set[tuple[str, str]]:
     """Normalised (section, line) pairs used for diffing."""
-    lines: set[tuple[str, str]] = set()
+    return set(norm_lines_ordered(state))
+
+
+def norm_lines_ordered(state: dict) -> dict[tuple[str, str], None]:
+    """norm_lines in capture order (first occurrence kept), for rendering:
+    iterating a set of strings gives a different order in every process."""
+    lines: dict[tuple[str, str], None] = {}
     for sec in SECTIONS:
         for raw in state.get(sec, "").splitlines():
             l = raw.rstrip()
@@ -105,7 +111,7 @@ def norm_lines(state: dict) -> set[tuple[str, str]]:
                 l = EXEC_AGE.sub("", l.strip())
             elif sec == "logins" and l.startswith("wtmp begins"):
                 continue
-            lines.add((sec, l.strip()))
+            lines[(sec, l.strip())] = None
     return lines
 
 

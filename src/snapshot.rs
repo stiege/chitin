@@ -52,3 +52,40 @@ pub fn run(args: &[String]) -> Result<()> {
         }
     }
 }
+
+/// `chitin backfill-packages <in.jsonl> <out.jsonl>`: set `packages` on every
+/// state to what the live capture would have recorded at that state's
+/// timestamp, from this host's package logs (read whole) and package database
+/// (as it is now: file lists of packages since removed are missing, so those
+/// show no surface tags). Run on the host that wrote the captures. Other
+/// fields are copied through untouched.
+pub fn backfill_packages(args: &[String]) -> Result<()> {
+    use std::io::{BufRead, BufReader};
+    if args.len() != 4 {
+        bail!("usage: chitin backfill-packages <in.jsonl> <out.jsonl>");
+    }
+    let root = "";
+    let txns = crate::packages::read_transactions(root, None).map_err(anyhow::Error::msg)?;
+    let input = std::fs::File::open(&args[2]).with_context(|| format!("cannot open {}", args[2]))?;
+    let mut states: Vec<serde_json::Value> = Vec::new();
+    for (i, line) in BufReader::new(input).lines().enumerate() {
+        let line = line.context("reading input")?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        states.push(serde_json::from_str(&line).with_context(|| format!("line {}: not JSON", i + 1))?);
+    }
+    let stamps: Vec<String> = states
+        .iter()
+        .map(|s| s["timestamp"].as_str().map(str::to_string))
+        .collect::<Option<_>>()
+        .context("a state has no timestamp")?;
+    let epochs = crate::packages::to_epochs(&stamps).map_err(anyhow::Error::msg)?;
+    let mut out = std::fs::File::create(&args[3]).with_context(|| format!("cannot create {}", args[3]))?;
+    for (mut s, now) in states.into_iter().zip(epochs) {
+        s["packages"] = serde_json::Value::String(crate::packages::render(root, &txns, now));
+        writeln!(out, "{}", serde_json::to_string(&s)?)?;
+    }
+    eprintln!("backfilled {} states from {} transactions", stamps.len(), txns.len());
+    Ok(())
+}
